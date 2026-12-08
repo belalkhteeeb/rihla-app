@@ -265,7 +265,12 @@ class AppState extends ChangeNotifier {
   }
 
   void toggleGoal(Goal g) {
-    g.done = !g.done;
+    g.progress = g.done ? 0 : 100;
+    _save();
+  }
+
+  void setGoalProgress(Goal g, int progress) {
+    g.progress = progress.clamp(0, 100);
     _save();
   }
 

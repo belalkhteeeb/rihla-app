@@ -38,7 +38,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final isToday = sameDay(_day, DateTime.now());
     final log = s.dayLog(_day);
     final tasks = s.tasksOn(_day);
-    final habits = s.activeHabits.where((h) => h.appliesOn(_day)).toList();
     final memories = isToday ? s.memoriesFor(_day) : <Memory>[];
     final doneTasks = tasks.where((t) => t.done).length;
 
@@ -84,23 +83,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             if (tasks.isEmpty) const EmptyHint('لا مهام بعد. أضف مهامك مع وقت البداية والنهاية.'),
             for (final t in tasks) _TaskTile(task: t),
-            PillTitle('عبادات وعادات اليوم  ${(s.dayProgress(_day) * 100).round()}%'),
-            ProgressBar(s.dayProgress(_day)),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final h in habits)
-                  FilterChip(
-                    label: Text('${h.icon} ${h.name}'),
-                    selected: s.isChecked(h, _day),
-                    selectedColor: RihlaColors.soft,
-                    checkmarkColor: RihlaColors.greenDark,
-                    onSelected: (_) => s.toggleHabit(h, _day),
-                  ),
-              ],
-            ),
             const PillTitle('تقييم اليوم'),
             _RatingRow(
               rating: log.rating,

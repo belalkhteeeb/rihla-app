@@ -43,6 +43,16 @@ void main() {
     expect(board.first.value, fajr.points);
   });
 
+  test('نسبة تقدم الأهداف وتوافق البيانات القديمة', () {
+    final old = Goal.fromJson({'id': 'a', 'scope': 'month', 'period': '2026-12', 'title': 'قديم', 'done': true});
+    expect(old.progress, 100);
+    expect(old.done, isTrue);
+    final g = Goal(id: 'b', scope: 'week', period: '2026-12-05', title: 'جديد', progress: 50);
+    expect(g.done, isFalse);
+    expect(goalsProgress([old, g]), 0.75);
+    expect(Goal.fromJson(g.toJson()).progress, 50);
+  });
+
   test('الذكريات: تدوينة في نفس اليوم من شهر سابق', () async {
     SharedPreferences.setMockInitialValues({});
     final s = AppState();

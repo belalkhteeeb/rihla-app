@@ -111,7 +111,8 @@ class Goal {
   String title;
   String note;
   String? aspect;
-  bool done;
+  /// نسبة الإنجاز من 0 إلى 100
+  int progress;
 
   Goal({
     required this.id,
@@ -120,8 +121,10 @@ class Goal {
     required this.title,
     this.note = '',
     this.aspect,
-    this.done = false,
+    this.progress = 0,
   });
+
+  bool get done => progress >= 100;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -130,7 +133,7 @@ class Goal {
         'title': title,
         'note': note,
         'aspect': aspect,
-        'done': done,
+        'progress': progress,
       };
 
   factory Goal.fromJson(Map<String, dynamic> j) => Goal(
@@ -140,8 +143,15 @@ class Goal {
         title: j['title'] ?? '',
         note: j['note'] ?? '',
         aspect: j['aspect'],
-        done: j['done'] ?? false,
+        // البيانات القديمة كانت تحفظ done فقط
+        progress: (j['progress'] as num?)?.toInt() ?? ((j['done'] ?? false) == true ? 100 : 0),
       );
+}
+
+/// متوسط تقدم مجموعة أهداف (0..1)
+double goalsProgress(Iterable<Goal> goals) {
+  if (goals.isEmpty) return 0;
+  return goals.fold<int>(0, (sum, g) => sum + g.progress) / (goals.length * 100);
 }
 
 const moods = ['😄', '🙂', '😐', '😔', '😢', '🤲'];

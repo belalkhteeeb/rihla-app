@@ -57,6 +57,7 @@ class _MonthTabState extends State<_MonthTab> {
           onNext: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
           onToday: () => setState(() => _month = DateTime(DateTime.now().year, DateTime.now().month)),
         ),
+        if (monthGoals.isNotEmpty) GroupProgress(goals: monthGoals, label: 'تقدم أهداف الشهر'),
         const PillTitle('تقويم الشهر'),
         _MonthCalendar(month: _month),
         const SizedBox(height: 6),
@@ -270,6 +271,11 @@ class _AspectCard extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: 6),
                 child: Text('لا أهداف بعد', style: TextStyle(color: Colors.black38)),
               ),
+            if (goals.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, bottom: 4),
+                child: GroupProgress(goals: goals),
+              ),
             for (final g in goals) GoalTile(goal: g),
           ],
         ),
@@ -278,7 +284,34 @@ class _AspectCard extends StatelessWidget {
   }
 }
 
-/// سطر هدف: مربع إنجاز + العنوان + ملاحظة (كما في صفحات الأهداف بالمفكرة)
+/// شريط تقدم لمجموعة أهداف (متوسط نسب الإنجاز)
+class GroupProgress extends StatelessWidget {
+  final List<Goal> goals;
+  final String? label;
+  const GroupProgress({super.key, required this.goals, this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = goalsProgress(goals);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          if (label != null) ...[
+            Text(label!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            const SizedBox(width: 8),
+          ],
+          Expanded(child: ProgressBar(p, height: 10)),
+          const SizedBox(width: 8),
+          Text('${(p * 100).round()}%',
+              style: const TextStyle(fontWeight: FontWeight.w800, color: RihlaColors.greenDark)),
+        ],
+      ),
+    );
+  }
+}
+
+/// سطر هدف: مربع إنجاز + العنوان + شريط تقدم بالنسبة + ملاحظة
 class GoalTile extends StatelessWidget {
   final Goal goal;
   const GoalTile({super.key, required this.goal});
@@ -286,37 +319,128 @@ class GoalTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.read<AppState>();
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      leading: Checkbox(
-        value: goal.done,
-        activeColor: RihlaColors.green,
-        onChanged: (_) => s.toggleGoal(goal),
-      ),
-      title: Text(
-        goal.title,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          decoration: goal.done ? TextDecoration.lineThrough : null,
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => showGoalSheet(context, goal),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Checkbox(
+              value: goal.done,
+              activeColor: RihlaColors.green,
+              onChanged: (_) => s.toggleGoal(goal),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    goal.title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      decoration: goal.done ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  if (goal.note.isNotEmpty)
+                    Text(goal.note, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(child: ProgressBar(goal.progress / 100, height: 6)),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 38,
+                        child: Text('${goal.progress}%',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: () => s.deleteGoal(goal),
+            ),
+          ],
         ),
-      ),
-      subtitle: goal.note.isEmpty ? null : Text(goal.note),
-      onTap: () async {
-        final note = await promptText(context,
-            title: 'ملاحظة / خطوات: ${goal.title}', initial: goal.note, maxLines: 3);
-        if (note != null) {
-          goal.note = note.trim();
-          s.updateGoal();
-        }
-      },
-      trailing: IconButton(
-        icon: const Icon(Icons.close, size: 18),
-        onPressed: () => s.deleteGoal(goal),
       ),
     );
   }
+}
+
+/// نافذة تحديث نسبة إنجاز الهدف والملاحظة
+Future<void> showGoalSheet(BuildContext context, Goal goal) {
+  final s = context.read<AppState>();
+  final note = TextEditingController(text: goal.note);
+  var progress = goal.progress.toDouble();
+
+  return showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheet) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(goal.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Text('نسبة الإنجاز', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Spacer(),
+                Text('${progress.round()}%',
+                    style: const TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.w800, color: RihlaColors.greenDark)),
+              ],
+            ),
+            Slider(
+              value: progress,
+              min: 0,
+              max: 100,
+              divisions: 20,
+              activeColor: RihlaColors.green,
+              label: '${progress.round()}%',
+              onChanged: (v) => setSheet(() => progress = v),
+            ),
+            Wrap(
+              spacing: 6,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final v in [0, 25, 50, 75, 100])
+                  ChoiceChip(
+                    label: Text('$v%'),
+                    selected: progress.round() == v,
+                    showCheckmark: false,
+                    onSelected: (_) => setSheet(() => progress = v.toDouble()),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: note,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'ملاحظة / خطوات'),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: () {
+                goal.note = note.text.trim();
+                s.setGoalProgress(goal, progress.round());
+                Navigator.pop(ctx);
+              },
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _WeekTab extends StatefulWidget {
@@ -361,7 +485,7 @@ class _WeekTabState extends State<_WeekTab> {
             onPressed: () => _add(s, 'week', 'هدف لهذا الأسبوع', period),
           ),
         ),
-        if (weekGoals.isNotEmpty) ProgressBar(weekGoals.where((g) => g.done).length / weekGoals.length),
+        if (weekGoals.isNotEmpty) GroupProgress(goals: weekGoals),
         if (weekGoals.isEmpty) const EmptyHint('حدد أهم أهدافك لهذا الأسبوع'),
         if (weekGoals.isNotEmpty) Card(child: Column(children: [for (final g in weekGoals) GoalTile(goal: g)])),
         PillTitle(
@@ -382,6 +506,7 @@ class _WeekTabState extends State<_WeekTab> {
             },
           ),
         if (kin.isEmpty) const EmptyHint('أضف أسماء من تريد التواصل معهم (زيارة، اتصال، رسالة)', icon: Icons.favorite_border),
+        if (kin.isNotEmpty) GroupProgress(goals: kin),
         if (kin.isNotEmpty) Card(child: Column(children: [for (final g in kin) GoalTile(goal: g)])),
       ],
     );
