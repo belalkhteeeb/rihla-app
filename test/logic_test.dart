@@ -53,6 +53,16 @@ void main() {
     expect(Goal.fromJson(g.toJson()).progress, 50);
   });
 
+  test('نسبة تقدم المهام وتوافق البيانات القديمة', () {
+    final old = Task.fromJson({'id': 'a', 'date': '2026-12-09', 'title': 'قديمة', 'done': true});
+    expect(old.progress, 100);
+    expect(old.done, isTrue);
+    final t = Task(id: 'b', date: '2026-12-09', title: 'جديدة', progress: 25);
+    expect(t.done, isFalse);
+    expect(tasksProgress([old, t]), 0.625);
+    expect(Task.fromJson(t.toJson()).progress, 25);
+  });
+
   test('الذكريات: تدوينة في نفس اليوم من شهر سابق', () async {
     SharedPreferences.setMockInitialValues({});
     final s = AppState();

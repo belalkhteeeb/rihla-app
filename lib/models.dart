@@ -11,7 +11,8 @@ class Task {
   String note;
   String? from; // HH:mm
   String? to; // HH:mm
-  bool done;
+  /// نسبة الإنجاز من 0 إلى 100
+  int progress;
 
   Task({
     required this.id,
@@ -20,8 +21,10 @@ class Task {
     this.note = '',
     this.from,
     this.to,
-    this.done = false,
+    this.progress = 0,
   });
+
+  bool get done => progress >= 100;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -30,7 +33,7 @@ class Task {
         'note': note,
         'from': from,
         'to': to,
-        'done': done,
+        'progress': progress,
       };
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
@@ -40,8 +43,15 @@ class Task {
         note: j['note'] ?? '',
         from: j['from'],
         to: j['to'],
-        done: j['done'] ?? false,
+        // البيانات القديمة كانت تحفظ done فقط
+        progress: (j['progress'] as num?)?.toInt() ?? ((j['done'] ?? false) == true ? 100 : 0),
       );
+}
+
+/// متوسط تقدم مجموعة مهام (0..1)
+double tasksProgress(Iterable<Task> tasks) {
+  if (tasks.isEmpty) return 0;
+  return tasks.fold<int>(0, (sum, t) => sum + t.progress) / (tasks.length * 100);
 }
 
 class Habit {

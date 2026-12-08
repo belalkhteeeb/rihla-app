@@ -149,7 +149,12 @@ class AppState extends ChangeNotifier {
   void updateTask() => _save();
 
   void toggleTask(Task t) {
-    t.done = !t.done;
+    t.progress = t.done ? 0 : 100;
+    _save();
+  }
+
+  void setTaskProgress(Task t, int progress) {
+    t.progress = progress.clamp(0, 100);
     _save();
   }
 
